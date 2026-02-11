@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ديوان الهوية الملكية - ابن هادي</title>
+    <!-- رابط أيقونات مطور لـتجاوز الحجب بجدارة -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
+    <style>
+        :root { --gold: #FFD700; --bg: #050505; --card: rgba(255,255,255,0.03); }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        body { background: radial-gradient(circle at top, #1a0a2e 0%, #000 100%); color: #fff; min-height: 100vh; padding: 20px; }
+
+        .profile-card { 
+            background: rgba(255,255,255,0.02); backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255,215,0,0.2); border-radius: 40px;
+            padding: 40px 20px; text-align: center; max-width: 500px; margin: 20px auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .av-container { position: relative; width: 120px; height: 120px; margin: 0 auto 20px; }
+        #userAv { width: 100%; height: 100%; border-radius: 30px; border: 3px solid var(--gold); object-fit: cover; }
+        #userFrame { position: absolute; inset: -15%; width: 130%; height: 130%; pointer-events: none; }
+
+        .nation-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.5); border: 1px solid gold; padding: 5px 15px; border-radius: 20px; font-size: 12px; margin-bottom: 15px; font-weight: 900; }
+
+        .lvl-section { margin: 25px 0; }
+        .lvl-badge { background: var(--gold); color: #000; padding: 5px 20px; border-radius: 10px; font-weight: 900; font-size: 18px; display: inline-block; margin-bottom: 10px; }
+        
+        .xp-bar-container { width: 100%; height: 8px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .xp-bar-fill { height: 100%; background: linear-gradient(90deg, #ffd700, #ff4757); width: 0%; transition: 1s; }
+        .xp-text { font-size: 10px; color: #888; margin-top: 5px; font-weight: 700; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 30px; }
+        .stat-box { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); }
+        .stat-val { display: block; font-size: 18px; font-weight: 900; color: gold; }
+        .stat-lbl { font-size: 10px; color: #666; }
+
+        .btn-edit { width: 100%; padding: 15px; border-radius: 15px; border: 1.5px solid var(--gold); background: transparent; color: var(--gold); font-weight: 900; cursor: pointer; margin-top: 30px; transition: 0.3s; }
+        .btn-edit:hover { background: var(--gold); color: #000; }
+
+        .back-btn { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: var(--gold); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; text-decoration: none; border: 2px solid #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="profile-card">
+        <div class="av-container">
+            <img id="userAv" src="https://ui-avatars.com/api/?name=User">
+            <img id="userFrame" src="" style="display:none;">
+        </div>
+
+        <div id="nationBox" class="nation-badge">
+            <span id="flagIcon">🇮🇶</span>
+            <span id="nationName">رعية بـلا علم</span>
+        </div>
+
+        <h1 id="userName" style="font-weight: 900; font-size: 28px;">جاري التحميل...</h1>
+        <p id="userRank" style="color:gold; font-weight: 900; margin-top:5px;">رعية</p>
+
+        <div class="lvl-section">
+            <div class="lvl-badge" id="lvlVal">Lv.1</div>
+            <div class="xp-bar-container">
+                <div class="xp-bar-fill" id="xpBar"></div>
+            </div>
+            <div class="xp-text" id="xpText">0 / 100 XP</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <span class="stat-val" id="userPoints">0</span>
+                <span class="stat-lbl">ياقوت المملكة</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-val" id="userFriends">0</span>
+                <span class="stat-lbl">الرفاق الـمخلصين</span>
+            </div>
+        </div>
+
+        <button class="btn-edit" onclick="location.href='profile-edit.html'">تـعديل الـهوية ⚙️</button>
+    </div>
+
+    <a href="rooms.html" class="back-btn"><i class="fas fa-arrow-right"></i></a>
+
+    <script>
+        const NATION_FLAGS = { 'العراق': '🇮🇶', 'السعودية': '🇸🇦', 'سوريا': '🇸🇾', 'فلسطين': '🇵🇸', 'الأردن': '🇯🇴', 'مصر': '🇪🇬', 'الكويت': '🇰🇼', 'الإمارات': '🇦🇪', 'قطر': '🇶🇦', 'عمان': '🇴🇲', 'البحرين': '🇧🇭', 'لبنان': '🇱🇧', 'اليمن': '🇾🇪', 'المغرب': '🇲🇦', 'الجزائر': '🇩🇿', 'تونس': '🇹🇳' };
+
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                db.ref(`users/${user.uid}`).on('value', snap => {
+                    const u = snap.val() || {};
+                    document.getElementById('userName').textContent = u.username;
+                    document.getElementById('userRank').textContent = u.rank || 'رعية';
+                    document.getElementById('userPoints').textContent = (u.points || 0).toLocaleString();
+                    document.getElementById('userAv').src = window.fixAvatar(u.avatar);
+                    
+                    // محرك المستويات بجدارة
+                    const xp = u.xp || 0;
+                    const lvl = Math.floor(Math.sqrt(xp / 100)) + 1;
+                    const nextLvlXp = Math.pow(lvl, 2) * 100;
+                    const currentLvlXp = Math.pow(lvl - 1, 2) * 100;
+                    const progress = ((xp - currentLvlXp) / (nextLvlXp - currentLvlXp)) * 100;
+
+                    document.getElementById('lvlVal').textContent = `Lv.${lvl}`;
+                    document.getElementById('xpBar').style.width = `${progress}%`;
+                    document.getElementById('xpText').textContent = `${xp.toLocaleString()} / ${nextLvlXp.toLocaleString()} XP`;
+
+                    // إظهار العلم
+                    if(u.nation) {
+                        document.getElementById('flagIcon').textContent = NATION_FLAGS[u.nation] || '🇮🇶';
+                        document.getElementById('nationName').textContent = u.nation;
+                    }
+
+                    // إظهار الإطار
+                    if(u.activeFrame) {
+                        document.getElementById('userFrame').src = u.activeFrame;
+                        document.getElementById('userFrame').style.display = 'block';
+                    }
+                });
+            } else { location.href = 'login.html'; }
+        });
+
+        window.fixAvatar = (u) => (!u || u.length < 10) ? "https://ui-avatars.com/api/?background=random&color=fff&name=User" : u;
+    </script>
+</body>
+</html>

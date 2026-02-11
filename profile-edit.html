@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تخصيص الهوية الملكية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
+    <style>
+        :root { --gold: #FFD700; --bg: #050105; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        
+        body { 
+            background-color: var(--bg); min-height: 100vh; display: flex; justify-content: center; align-items: center; 
+            color: #fff; padding: 20px; transition: 0.8s ease; 
+            background: radial-gradient(circle at center, #1a0a1a 0%, #000 100%);
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+        
+        .edit-card { 
+            width: 100%; max-width: 420px; 
+            background: rgba(0, 0, 0, 0.6); 
+            backdrop-filter: blur(25px);
+            border: 1.5px solid rgba(255, 215, 0, 0.2); 
+            border-radius: 50px; 
+            padding: 40px 25px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+
+        .edit-avatar { width: 110px; height: 110px; border-radius: 35px; border: 3px solid var(--gold); object-fit: cover; margin-bottom: 20px; box-shadow: 0 0 20px rgba(255,215,0,0.2); }
+        
+        label { display: block; text-align: right; font-weight: 900; color: var(--gold); font-size: 13px; margin-bottom: 8px; margin-right: 15px; }
+        
+        .in-field { 
+            width: 100%; padding: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 18px; margin-bottom: 25px; font-family: inherit; 
+            font-size: 14px; text-align: center; outline: none; transition: 0.3s; color: #fff;
+        }
+        .in-field:focus { border-color: var(--gold); background: rgba(255,255,255,0.05); }
+
+        .file-btn { 
+            display: inline-block; width: auto; padding: 10px 25px; background: rgba(255,255,255,0.05); 
+            border: 1px solid var(--gold); border-radius: 15px; color: var(--gold); 
+            cursor: pointer; text-align: center; font-size: 12px; font-weight: 900; margin-bottom: 25px; transition: 0.3s;
+        }
+        .file-btn:hover { background: var(--gold); color: #000; }
+
+        .save-btn { 
+            width: 100%; padding: 18px; border-radius: 20px; border: none; 
+            background: linear-gradient(135deg, #b8860b 0%, gold 100%);
+            color: #000; font-weight: 900; font-size: 16px; cursor: pointer; 
+            box-shadow: 0 10px 30px rgba(255,215,0,0.3); transition: 0.3s;
+        }
+        
+        .back-link { display: block; margin-top: 25px; color: #666; text-decoration: none; font-size: 12px; font-weight: 900; transition: 0.3s; cursor: pointer; }
+        .back-link:hover { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="edit-card">
+        <h2 style="font-weight: 900; color: #fff; margin-bottom: 30px; letter-spacing: 1px;">تعديل الديوان الشخصي ✨</h2>
+        
+        <img id="previewAv" src="" class="edit-avatar">
+        
+        <label for="inAvatar" class="file-btn">
+            <i class="fas fa-camera"></i> تغيير صورة الـهوية
+        </label>
+        <input type="file" id="inAvatar" accept="image/*" style="display:none" onchange="handlePreview(this)">
+
+        <label>الاسم الملكي الجديد</label>
+        <input type="text" id="inUsername" class="in-field" placeholder="اكتب اسمك هنا...">
+
+        <label>النبذة الشخصية (Bio)</label>
+        <textarea id="inBio" class="in-field" rows="3" placeholder="اكتب مـا يـليق بـمقامك..."></textarea>
+
+        <button class="save-btn" id="btnSave">حـفظ الـتغييرات الـملكية 👑</button>
+        
+        <a href="profile.html" class="back-link"><i class="fas fa-arrow-left"></i> الـعودة لـلبروفايل</a>
+    </div>
+
+    <script>
+        // استخدام المرجع العالمي المباشر لـتجنب تعارض db بجدارة
+        const database = firebase.database();
+        let avatarBase64 = null;
+
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                database.ref('users/' + user.uid).once('value').then(snap => {
+                    const data = snap.val();
+                    if (data) {
+                        document.getElementById('inUsername').value = data.username || "";
+                        document.getElementById('inBio').value = data.bio || "";
+                        document.getElementById('previewAv').src = window.fixAvatar(data.avatar);
+                        
+                        // تطبيق الخلفية الـمشتراة تلقائياً بجدارة
+                        if (data.profileBg) {
+                            document.body.style.backgroundImage = `url('${data.profileBg}')`;
+                        }
+                    }
+                });
+
+                // ربط زر الحفظ يدوياً لـضمان استجابة المحرك
+                document.getElementById('btnSave').onclick = saveProfile;
+
+            } else { window.location.href = 'login.html'; }
+        });
+
+        function handlePreview(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    avatarBase64 = e.target.result;
+                    document.getElementById('previewAv').src = avatarBase64;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function saveProfile() {
+            const user = firebase.auth().currentUser;
+            const newName = document.getElementById('inUsername').value.trim();
+            const newBio = document.getElementById('inBio').value.trim();
+
+            if (!newName) return alert("يا مـلك، الاسم ضـروري!");
+
+            const updates = { username: newName, bio: newBio };
+            if (avatarBase64) updates.avatar = avatarBase64;
+
+            await database.ref('users/' + user.uid).update(updates);
+            alert("اكتمل تحديث هويتك الملكية بنجاح! ✨");
+            window.location.href = 'profile.html';
+        }
+
+        window.fixAvatar = function(u) { return (!u || u.length < 10) ? "https://ui-avatars.com/api/?background=random&color=fff&name=User" : u; };
+    </script>
+</body>
+</html>

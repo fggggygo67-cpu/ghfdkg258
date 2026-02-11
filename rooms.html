@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ديوان الغرف والمتاجر - ابن هادي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
+    <style>
+        :root { --gold: #FFD700; --bg: #050505; --card: rgba(255,255,255,0.03); --recharge: #ff4757; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: url('خلفيه الغرف/GIF.gif') no-repeat center center fixed !important; background-size: cover !important; color: #fff; min-height: 100vh; overflow-x: hidden; padding-bottom: 100px; }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: -1; }
+
+        .user-stat-bar { background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(20px); padding: 15px 20px; border-bottom: 1.5px solid rgba(255, 215, 0, 0.3); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .user-mini-avatar { width: 45px; height: 45px; border-radius: 12px; border: 2px solid var(--gold); object-fit: cover; }
+        .points-badge { background: var(--gold); color: #000; padding: 4px 15px; border-radius: 20px; font-weight: 900; font-size: 13px; box-shadow: 0 0 15px rgba(255,215,0,0.3); }
+
+        .quick-tasks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 15px; background: rgba(0,0,0,0.5); border-radius: 25px; border: 1.5px solid rgba(255,215,0,0.2); backdrop-filter: blur(10px); max-width: 650px; margin: 15px auto; }
+        .task-item { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; color: #fff; text-decoration: none; }
+        .task-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: #000; border: 1.5px solid var(--gold); color: var(--gold); transition: 0.3s; }
+        .task-item:hover .task-icon { transform: translateY(-5px); box-shadow: 0 5px 15px gold; }
+        .task-label { font-size: 7.5px; font-weight: 900; }
+
+        .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; padding: 20px; max-width: 1100px; margin: 0 auto; }
+        .room-card { position: relative; height: 220px; border-radius: 35px; overflow: hidden; background-size: cover; background-position: center; cursor: pointer; border: 2px solid rgba(255,215,0,0.1); transition: 0.4s; background-color: #111; }
+        .room-card:hover { transform: scale(1.02); border-color: gold; }
+        .room-frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+        .room-name { position: absolute; bottom: 25px; width: 100%; text-align: center; color: #fff; font-weight: 900; z-index: 3; text-shadow: 0 2px 10px #000; font-size: 16px; }
+
+        .bottom-nav-royal { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 500px; height: 75px; background: rgba(5, 5, 5, 0.95); backdrop-filter: blur(25px); border: 1.5px solid rgba(255, 215, 0, 0.3); border-radius: 30px; display: flex; justify-content: space-around; align-items: center; z-index: 2000; box-shadow: 0 10px 40px rgba(0,0,0,1); }
+        .nav-royal-item { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #aaa; text-decoration: none; transition: 0.3s; width: 20%; }
+        .nav-royal-item i { font-size: 20px; color: gold; opacity: 0.7; }
+        .nav-royal-item span { font-size: 8px; font-weight: 900; }
+    </style>
+</head>
+<body>
+
+    <div class="user-stat-bar">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <img id="uAv" src="https://ui-avatars.com/api/?name=Admin" class="user-mini-avatar">
+            <div id="uName" style="font-weight:900; color:gold;">جاري التحميل...</div>
+        </div>
+        <div id="uPts" class="points-badge">0 🪙</div>
+    </div>
+
+    <div class="quick-tasks">
+        <a href="store.html" class="task-item"><div class="task-icon"><i class="fas fa-shopping-cart"></i></div><span class="task-label">المتجر</span></a>
+        <a href="special-id-store.html" class="task-item"><div class="task-icon"><i class="fas fa-id-card"></i></div><span class="task-label">الهوية</span></a>
+        <a href="recharge.html" class="task-item"><div class="task-icon" style="border-color:var(--recharge); color:var(--recharge);"><i class="fas fa-gem"></i></div><span class="task-label">الشحن</span></a>
+        <a href="daily-treasure.html" class="task-item"><div class="task-icon"><i class="fas fa-bolt"></i></div><span class="task-label">الجوائز</span></a>
+        <a href="kingdom-rules.html" class="task-item"><div class="task-icon"><i class="fas fa-scroll"></i></div><span class="task-label">الدستور</span></a>
+    </div>
+
+    <div id="roomsList" class="rooms-grid"></div>
+
+    <nav class="bottom-nav-royal">
+        <a href="betting.html" class="nav-royal-item"><i class="fas fa-dice"></i><span>المراهنة</span></a>
+        <a href="moments.html" class="nav-royal-item"><i class="fas fa-camera-retro"></i><span>اللحظات</span></a>
+        <a href="happiness.html" class="nav-royal-item"><i class="fas fa-heart"></i><span>السعادة</span></a>
+        <a href="suggestions.html" class="nav-royal-item"><i class="fas fa-lightbulb"></i><span>المقترحات</span></a>
+        <a href="support-room.html" class="nav-royal-item"><i class="fas fa-shield-halved"></i><span>الدعم</span></a>
+    </nav>
+
+    <script>
+        let userData = {};
+        
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                db.ref('users/' + user.uid).once('value').then(snap => {
+                    userData = snap.val() || {};
+                    document.getElementById('uName').textContent = userData.username || "رعية المملكـة";
+                    document.getElementById('uAv').src = window.fixAvatar(userData.avatar);
+                    document.getElementById('uPts').innerHTML = `${(userData.points || 0).toLocaleString()} 🪙`;
+                });
+                loadRoomsFast();
+            } else { window.location.replace('login.html'); }
+        });
+
+        function loadRoomsFast() {
+            const list = document.getElementById('roomsList');
+            db.ref('rooms').once('value').then(snapshot => {
+                list.innerHTML = '';
+                snapshot.forEach(child => {
+                    const r = child.val();
+                    const card = document.createElement('div');
+                    card.className = 'room-card';
+                    card.style.backgroundImage = `url('${r.image || ''}')`;
+                    
+                    let f = 'اطارات/غرفه مميزه.gif';
+                    if(r.type === 'VIP') f = 'اطارات/غرفه vip.gif';
+                    else if(r.type === 'سوبر') f = 'اطارات/غرفه سوبر.gif';
+
+                    card.onclick = () => tryEnterRoom(child.key, r.name);
+                    card.innerHTML = `
+                        <img src="${f}" class="room-frame" loading="lazy">
+                        <div class="room-name">${r.name}</div>
+                    `;
+                    list.appendChild(card);
+                });
+            });
+        }
+
+        // محرك فحص الطرد قبل الدخول بجدارة
+        async function tryEnterRoom(roomId, roomName) {
+            const myUid = firebase.auth().currentUser.uid;
+            const myRank = userData.rank || 'رعية';
+
+            // استثناء مبرمج المملكة من الفحص لـتمكينه من الرقابة
+            if(myRank === 'مبرمج المملكة' || myRank === 'مبرمج التطبيق') {
+                window.location.href = `koml.html?roomId=${roomId}`;
+                return;
+            }
+
+            const kickSnap = await db.ref(`rooms/${roomId}/kickedUsers/${myUid}`).once('value');
+            if (kickSnap.exists()) {
+                const kickTime = kickSnap.val();
+                // التحقق مـن مرور 24 ساعة (86,400,000 مللي ثانية)
+                if (Date.now() - kickTime < 86400000) {
+                    const remainingHours = Math.ceil((86400000 - (Date.now() - kickTime)) / 3600000);
+                    alert(`عـذراً يا رعية.. لقد تـم نفيك مـن [ ${roomName} ] مـؤقتاً.\nيـمكنك العودة بعد ${remainingHours} ساعة.`);
+                    return;
+                } else {
+                    // إذا مر الوقت، نـحذف سجل الطرد تـلقائياً لـلسماح له بـالدخول
+                    await db.ref(`rooms/${roomId}/kickedUsers/${myUid}`).remove();
+                }
+            }
+            
+            // إذا لم يكن مطروداً، يـدخل بـسلام
+            window.location.href = `koml.html?roomId=${roomId}`;
+        }
+
+        window.fixAvatar = function(u) { return (!u || u.length < 10) ? "https://ui-avatars.com/api/?background=random&color=fff&name=User" : u; };
+    </script>
+</body>
+</html>

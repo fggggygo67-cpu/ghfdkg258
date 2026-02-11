@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>إعدادات الـديوان الـملكـي - ابن هادي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
+    <style>
+        :root { --gold: #FFD700; --bg: #050505; --card: rgba(255, 255, 255, 0.03); }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        
+        body { 
+            background-color: var(--bg); color: #fff; min-height: 100vh;
+            background: radial-gradient(circle at center, #1a0a2e 0%, #000 100%);
+            padding-bottom: 50px;
+        }
+
+        .header { padding: 50px 20px; text-align: center; border-bottom: 2px solid var(--gold); background: linear-gradient(to bottom, rgba(255,215,0,0.1), transparent); }
+        .header h1 { font-family: 'Amiri', serif; font-size: 35px; color: var(--gold); text-shadow: 0 0 20px gold; }
+
+        .settings-vault { max-width: 600px; margin: 0 auto; padding: 25px; }
+
+        .section-card { 
+            background: var(--card); backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255,215,0,0.1); border-radius: 35px;
+            padding: 30px; margin-bottom: 25px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .section-card h3 { color: var(--gold); margin-bottom: 25px; font-size: 18px; border-right: 4px solid var(--gold); padding-right: 15px; }
+
+        label { display: block; margin-bottom: 10px; font-size: 13px; color: gold; font-weight: 900; opacity: 0.8; }
+        input, textarea { width: 100%; padding: 15px; background: rgba(0,0,0,0.5); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; outline: none; margin-bottom: 20px; transition: 0.3s; }
+        input:focus { border-color: var(--gold); box-shadow: 0 0 15px rgba(255,215,0,0.1); }
+
+        .btn-royal { width: 100%; padding: 16px; border-radius: 18px; border: none; font-weight: 900; font-size: 15px; cursor: pointer; transition: 0.3s; }
+        .btn-save { background: linear-gradient(135deg, #b8860b, #ffd700); color: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .btn-clear { background: #ff4757; color: #fff; margin-top: 15px; }
+        .btn-royal:hover { transform: translateY(-3px); filter: brightness(1.2); }
+
+        .toggle-box { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 15px; border: 1px solid #222; margin-bottom: 20px; }
+        
+        .back-btn { position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px; background: var(--gold); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; z-index: 1000; border: 2px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>إعدادات الـديوان الـملكـي</h1>
+        <p style="color:#888;">الـسيطرة الـكاملة عـلى قوانين ومظهر الغرفة ⚖️🏛️</p>
+    </div>
+
+    <div class="settings-vault">
+        <!-- قسم الـهوية الـبصرية -->
+        <div class="section-card">
+            <h3><i class="fas fa-palette"></i> الـهوية والـترحيب</h3>
+            <label>اسم الغرفة</label>
+            <input type="text" id="roomName" placeholder="اسم الـديوان...">
+            
+            <label>رسالة الـترحيب الـملكـية</label>
+            <textarea id="roomWelcome" rows="2" placeholder="أهلاً بـالفرسان..."></textarea>
+            
+            <button class="btn-royal btn-save" onclick="saveSettings()">تـثبيت الـمراسيم ✨</button>
+        </div>
+
+        <!-- قسم الـسطوة الإدارية -->
+        <div class="section-card">
+            <h3><i class="fas fa-gavel"></i> الـسطوة والـنظام</h3>
+            
+            <div class="toggle-box">
+                <span style="font-weight:900; font-size:13px; color:gold;">قـفل الـدردشة (إطباق الـصمت)</span>
+                <input type="checkbox" id="muteToggle" style="width:30px; margin:0;" onchange="toggleRoomMute(this.checked)">
+            </div>
+
+            <div class="toggle-box">
+                <span style="font-weight:900; font-size:13px; color:#fff;">كلمة مـرور الغرفة</span>
+                <input type="text" id="roomPass" style="width:120px; margin:0; padding:8px;" placeholder="اختياري...">
+            </div>
+
+            <button class="btn-royal btn-clear" onclick="clearChat()">تـطهير الـديوان مـن الرسائل 🧹</button>
+        </div>
+    </div>
+
+    <a id="backLink" class="back-btn"><i class="fas fa-arrow-right"></i></a>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomId = urlParams.get('roomId') || 'general';
+        document.getElementById('backLink').href = `koml.html?roomId=${roomId}`;
+
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                db.ref(`users/${user.uid}`).once('value').then(uSnap => {
+                    const u = uSnap.val() || {};
+                    db.ref(`rooms/${roomId}`).once('value').then(rSnap => {
+                        const room = rSnap.val() || {};
+                        const isOwner = (room.ownerId === user.uid);
+                        const isMaster = ['مبرمج المملكة', 'مبرمج التطبيق', 'مالك', 'المالك'].includes(u.rank);
+
+                        if (!isOwner && !isMaster) {
+                            alert("لا تـملك مفاتيح هذا الـديوان! 🚫");
+                            window.location.href = 'rooms.html';
+                        }
+                        loadRoomData();
+                    });
+                });
+            } else { window.location.href = 'login.html'; }
+        });
+
+        function loadRoomData() {
+            db.ref(`rooms/${roomId}`).on('value', snap => {
+                const d = snap.val();
+                if (d) {
+                    document.getElementById('roomName').value = d.name || "";
+                    document.getElementById('roomWelcome').value = d.welcomeTitle || "";
+                    document.getElementById('roomPass').value = d.password || "";
+                    document.getElementById('muteToggle').checked = d.isMuted || false;
+                }
+            });
+        }
+
+        async function saveSettings() {
+            const updates = {
+                name: document.getElementById('roomName').value.trim(),
+                welcomeTitle: document.getElementById('roomWelcome').value.trim(),
+                password: document.getElementById('roomPass').value.trim()
+            };
+            await db.ref(`rooms/${roomId}`).update(updates);
+            alert("تـم تـحديث الـديوان بـأمر السيادة! ✨");
+        }
+
+        async function toggleRoomMute(val) {
+            await db.ref(`rooms/${roomId}/isMuted`).set(val);
+            const msg = val ? "تـم إطباق الـصمت!" : "تـم تـحرير الـحديث!";
+            if(window.showNotification) window.showNotification(msg, "info");
+        }
+
+        async function clearChat() {
+            if (confirm("تـطهير الـديوان مـن كافة الرسائل؟")) {
+                await db.ref(`messages/${roomId}`).remove();
+                alert("تـم الـتطهير بـنجاح 🧹");
+            }
+        }
+    </script>
+</body>
+</html>

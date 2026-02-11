@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أطياف الرسائل الملكية - المقام السامي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-config.js"></script>
+    <style>
+        :root { --gold: #FFD700; --bg: #050105; --glass: rgba(255, 255, 255, 0.03); }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: var(--bg); color: #fff; min-height: 100vh;
+            background: radial-gradient(circle at center, #1a0515 0%, #000 100%);
+            display: flex; flex-direction: column; align-items: center; padding-bottom: 50px;
+        }
+
+        #mainContent { display: none; flex-direction: column; align-items: center; width: 100%; }
+
+        .header { padding: 60px 20px 40px; text-align: center; border-bottom: 2px solid var(--gold); background: linear-gradient(to bottom, rgba(255,215,0,0.1), transparent); width: 100%; margin-bottom: 30px; }
+        .header h1 { font-size: 32px; font-weight: 900; color: var(--gold); text-shadow: 0 0 30px var(--gold); }
+
+        .balance-pill { background: rgba(0,0,0,0.8); border: 2px solid var(--gold); padding: 10px 30px; border-radius: 50px; display: inline-flex; align-items: center; gap: 12px; margin-top: 20px; font-weight: 900; color: gold; font-size: 18px; }
+
+        .bars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; padding: 20px; max-width: 1200px; width: 100%; }
+        
+        .bar-card { 
+            background: var(--glass); border: 1.5px solid rgba(255,255,255,0.1); 
+            border-radius: 40px; padding: 30px 20px; text-align: center; 
+            cursor: pointer; transition: 0.4s; position: relative; overflow: hidden;
+        }
+        .bar-card:hover { transform: translateY(-10px); border-color: var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+        .preview-bubble { width: 100%; height: 60px; border-radius: 20px; margin-bottom: 25px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; border: 2px solid rgba(255,255,255,0.2); }
+
+        .bar-name { font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 15px; display: block; }
+        .btn-buy { width: 100%; padding: 15px; border-radius: 20px; border: none; background: #111; color: #fff; font-weight: 900; cursor: pointer; transition: 0.3s; font-size: 14px; border: 1px solid #333; }
+        .bar-card:hover .btn-buy { background: var(--gold); color: #000; border-color: #fff; }
+
+        /* أطياف الرسائل */
+        .bar-gold { background: linear-gradient(90deg, #8b6b00, #ffd700, #8b6b00); color: #000; }
+        .bar-ruby { background: linear-gradient(90deg, #600, #ff4757, #600); color: #fff; }
+        .bar-emerald { background: linear-gradient(90deg, #004d22, #2ed573, #004d22); color: #fff; }
+        .bar-ocean { background: linear-gradient(90deg, #00008b, #1e90ff, #00008b); color: #fff; }
+        .bar-purple { background: linear-gradient(90deg, #4b0082, #bc13fe, #4b0082); color: #fff; }
+        .bar-sunset { background: linear-gradient(90deg, #ff4500, #ff0080, #ff4500); color: #fff; }
+        .bar-diamond { background: linear-gradient(90deg, #777, #ffffff, #777); color: #000; }
+        .bar-midnight { background: linear-gradient(90deg, #000, #333, #000); color: #fff; }
+        .bar-lava { background: linear-gradient(90deg, #8b0000, #ff4500, #8b0000); color: #fff; }
+        .bar-electric { background: linear-gradient(90deg, #00008b, #00ffff, #00008b); color: #000; }
+
+        .back-btn { position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px; background: var(--gold); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid #fff; }
+    </style>
+</head>
+<body>
+
+    <div id="loader" style="height:100vh; display:flex; align-items:center; justify-content:center; color:gold; font-weight:900;">جاري التحقق مـن السيادة...</div>
+
+    <div id="mainContent">
+        <div class="header">
+            <h1>أطياف الرسائل السيادية</h1>
+            <p style="color:#aaa;">مفتوح لـلمقام السامي والـعضوية الإمبراطورية ✨</p>
+            <div class="balance-pill"><i class="fas fa-gem"></i> <span id="userPoints">0</span></div>
+        </div>
+
+        <div class="bars-grid" id="barsGrid">
+            <div class="bar-card" onclick="buyBar('bar-gold', 'سبيكة الذهب')"><div class="preview-bubble bar-gold">مخطوطة ملكية مذهبة</div><span class="bar-name">سبيكة الذهب</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-ruby', 'لهيب الياقوت')"><div class="preview-bubble bar-ruby">مخطوطة ملكية ياقوتية</div><span class="bar-name">لهيب الياقوت</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-emerald', 'زمرد السيادة')"><div class="preview-bubble bar-emerald">مخطوطة ملكية زمردية</div><span class="bar-name">زمرد السيادة</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-ocean', 'طيف المحيط')"><div class="preview-bubble bar-ocean">مخطوطة ملكية زرقاء</div><span class="bar-name">طيف المحيط</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-purple', 'أرجوان القصر')"><div class="preview-bubble bar-purple">مخطوطة ملكية أرجوانية</div><span class="bar-name">أرجوان القصر</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-sunset', 'سحر الغسق')"><div class="preview-bubble bar-sunset">مخطوطة ملكية شمسية</div><span class="bar-name">سحر الغسق</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-diamond', 'الماس النقي')"><div class="preview-bubble bar-diamond">مخطوطة الماس الأبيض</div><span class="bar-name">الماس النقي</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-midnight', 'سواد الليل')"><div class="preview-bubble bar-midnight">مخطوطة الظلام الدامس</div><span class="bar-name">سواد الليل</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-lava', 'حمم البركان')"><div class="preview-bubble bar-lava">مخطوطة اللهب المنصهر</div><span class="bar-name">حمم البركان</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+            <div class="bar-card" onclick="buyBar('bar-electric', 'البرق الأزرق')"><div class="preview-bubble bar-electric">مخطوطة الطاقة الكهربائية</div><span class="bar-name">البرق الأزرق</span><button class="btn-buy">تفعيل الطيف 💎</button></div>
+        </div>
+    </div>
+
+    <a href="koml.html" class="back-btn"><i class="fas fa-arrow-right"></i></a>
+
+    <script>
+        let userData = {};
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) {
+                db.ref(`users/${user.uid}`).on('value', snap => {
+                    userData = snap.val() || {};
+                    
+                    // السماح لـلمالك والعضوية الإمبراطورية بـالدخول بجدارة
+                    const userRank = userData.rank || 'رعية';
+                    if(userRank !== 'مالك' && userRank !== 'الإمبراطورية') {
+                        alert("عذراً.. هذا الديوان مخصص لـلمقام السامي والـعضوية الإمبراطورية فقط! 🚫");
+                        window.location.href = 'koml.html';
+                        return;
+                    }
+
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('mainContent').style.display = 'flex';
+                    document.getElementById('userPoints').textContent = (userData.points || 0).toLocaleString();
+                });
+            } else { location.href = 'login.html'; }
+        });
+
+        async function buyBar(barClass, barName) {
+            // الأباطرة يـفعلون الأطياف مـجاناً كـميزة سيادية بجدارة
+            if(confirm(`تأكيد تفعيل طيف [ ${barName} ] لـرسائلك؟`)) {
+                const uid = firebase.auth().currentUser.uid;
+                await db.ref(`users/${uid}`).update({ activeMsgBar: barClass });
+                alert("تم تفعيل الطيف بنجاح! ✨🛡️");
+                window.location.href = 'koml.html';
+            }
+        }
+    </script>
+</body>
+</html>
